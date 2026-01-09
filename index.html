@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rate Limiter Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #response { margin-top: 20px; padding: 10px; border: 1px solid #ccc; }
+        #countdown { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Rate Limiter API Test</h1>
+    <button id="testBtn">Test API</button>
+    <div id="response"></div>
+
+    <script>
+        document.getElementById('testBtn').addEventListener('click', function() {
+            fetch('/Rate_Limiter/api.php')
+                .then(response => response.json())
+                .then(data => {
+                    const responseDiv = document.getElementById('response');
+                    if (data.error) {
+                        // Blocked
+                        responseDiv.innerHTML = `<p>Error: ${data.error}</p>`;
+                        if (data.retry_after_seconds) {
+                            let remainingSeconds = data.retry_after_seconds;
+                            let remainingMinutes = Math.ceil(remainingSeconds / 60);
+                            responseDiv.innerHTML += `<p id="countdown">Retry after: ${remainingMinutes} minutes (${remainingSeconds} seconds)</p>`;
+                            const countdownInterval = setInterval(() => {
+                                remainingSeconds--;
+                                remainingMinutes = Math.ceil(remainingSeconds / 60);
+                                if (remainingSeconds <= 0) {
+                                    clearInterval(countdownInterval);
+                                    responseDiv.innerHTML = '<p>Block expired. Try again.</p>';
+                                } else {
+                                    document.getElementById('countdown').innerHTML = `Retry after: ${remainingMinutes} minutes (${remainingSeconds} seconds)`;
+                                }
+                            }, 1000);
+                        }
+                    } else {
+                        responseDiv.innerHTML = `<p>${data.message}</p>`;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('response').innerHTML = `<p>Error: ${error.message}</p>`;
+                });
+        });
+    </script>
+</body>
+</html>
